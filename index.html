@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NeuroGrapht — Visual AI Workflow Engine</title>
+<meta name="description" content="Build, connect, and run AI pipelines as interactive graphs. Edge-native, credit-based, developer-first." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #080b10;
+    --surface: #0d1117;
+    --border: #1e2631;
+    --accent: #00e5a0;
+    --accent2: #6c63ff;
+    --text: #e8edf5;
+    --muted: #6b7684;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.2rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(8,11,16,0.85);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+
+  .logo span { color: var(--text); }
+
+  nav a {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.05em;
+    transition: color 0.2s;
+  }
+  nav a:hover { color: var(--accent); }
+
+  /* ─── HERO ─── */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 8rem 2.5rem 5rem;
+    max-width: 900px;
+    z-index: 1;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--accent);
+    border: 1px solid rgba(0,229,160,0.3);
+    border-radius: 100px;
+    padding: 0.3rem 0.9rem;
+    margin-bottom: 2rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  h1 {
+    font-family: var(--sans);
+    font-size: clamp(2.8rem, 7vw, 5.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+  }
+
+  h1 .accent { color: var(--accent); }
+  h1 .dim { color: var(--muted); }
+
+  .hero-sub {
+    font-size: 1.15rem;
+    color: var(--muted);
+    max-width: 560px;
+    margin-bottom: 3rem;
+    line-height: 1.7;
+  }
+
+  .cta-row {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .btn-primary {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--bg);
+    background: var(--accent);
+    border: none;
+    border-radius: 6px;
+    padding: 0.85rem 2rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  .btn-ghost {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.85rem 2rem;
+    text-decoration: none;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ─── GRAPH VISUAL ─── */
+  .graph-demo {
+    position: absolute;
+    right: -60px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 480px;
+    height: 380px;
+    opacity: 0.18;
+    pointer-events: none;
+  }
+
+  /* ─── SECTION ─── */
+  section {
+    position: relative;
+    z-index: 1;
+    padding: 5rem 2.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  h2 {
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 1rem;
+  }
+
+  .section-sub {
+    color: var(--muted);
+    font-size: 1rem;
+    max-width: 520px;
+    margin-bottom: 3.5rem;
+  }
+
+  /* ─── FEATURES GRID ─── */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .feat {
+    background: var(--surface);
+    padding: 2rem;
+    transition: background 0.2s;
+  }
+  .feat:hover { background: #111820; }
+
+  .feat-icon {
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+  }
+
+  .feat h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.01em;
+  }
+
+  .feat p {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* ─── NODE TYPES ─── */
+  .node-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .node-tag {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: var(--surface);
+  }
+
+  .node-tag.premium {
+    border-color: rgba(108,99,255,0.4);
+    color: #a09af5;
+    background: rgba(108,99,255,0.08);
+  }
+
+  .node-tag.core {
+    border-color: rgba(0,229,160,0.3);
+    color: var(--accent);
+    background: rgba(0,229,160,0.06);
+  }
+
+  /* ─── PRICING ─── */
+  .pricing {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .plan {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    background: var(--surface);
+  }
+
+  .plan.featured {
+    border-color: var(--accent);
+    background: rgba(0,229,160,0.04);
+    position: relative;
+  }
+
+  .plan-badge {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.25rem 0.75rem;
+    border-radius: 100px;
+  }
+
+  .plan h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .plan-price {
+    font-family: var(--mono);
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+  }
+
+  .plan-price small {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .plan ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .plan ul li {
+    font-size: 0.88rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .plan ul li::before { content: '→'; color: var(--accent); font-family: var(--mono); }
+
+  /* ─── STACK ─── */
+  .stack-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .stack-item {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.5rem 1rem;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  footer p {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  footer a {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-decoration: none;
+  }
+  footer a:hover { color: var(--accent); }
+
+  /* ─── DIVIDER ─── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 0 2.5rem;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hero > * { animation: fadeUp 0.6s ease forwards; }
+  .hero .badge { animation-delay: 0s; }
+  .hero h1 { animation-delay: 0.1s; }
+  .hero .hero-sub { animation-delay: 0.2s; }
+  .hero .cta-row { animation-delay: 0.3s; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Neuro<span>Grapht</span></div>
+  <div style="display:flex;gap:2rem;">
+    <a href="#features">Features</a>
+    <a href="#nodes">Nodes</a>
+    <a href="#pricing">Pricing</a>
+    <a href="https://github.com/YOUR_USERNAME/neurographt" target="_blank">GitHub</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div style="position:relative;overflow:hidden;">
+  <div class="hero">
+    <div class="badge">Beta · Edge-native · AI-first</div>
+    <h1>
+      Build AI pipelines<br/>
+      <span class="accent">as living graphs.</span><br/>
+      <span class="dim">Not dead code.</span>
+    </h1>
+    <p class="hero-sub">
+      NeuroGrapht is a visual workflow engine where nodes compute, edges flow, and your AI pipelines run on the edge — globally, instantly, without servers to manage.
+    </p>
+    <div class="cta-row">
+      <a href="https://app.neurographt.io" class="btn-primary">Get Early Access →</a>
+      <a href="https://github.com/YOUR_USERNAME/neurographt" class="btn-ghost">View on GitHub</a>
+    </div>
+  </div>
+
+  <!-- SVG graph illustration -->
+  <svg class="graph-demo" viewBox="0 0 480 380" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="80" cy="190" r="32" stroke="#00e5a0" stroke-width="1.5"/>
+    <text x="80" y="195" text-anchor="middle" fill="#00e5a0" font-size="10" font-family="monospace">input</text>
+    <circle cx="240" cy="100" r="32" stroke="#6c63ff" stroke-width="1.5"/>
+    <text x="240" y="105" text-anchor="middle" fill="#6c63ff" font-size="10" font-family="monospace">ai</text>
+    <circle cx="240" cy="280" r="32" stroke="#6c63ff" stroke-width="1.5"/>
+    <text x="240" y="285" text-anchor="middle" fill="#6c63ff" font-size="10" font-family="monospace">expr</text>
+    <circle cx="400" cy="190" r="32" stroke="#00e5a0" stroke-width="1.5"/>
+    <text x="400" y="195" text-anchor="middle" fill="#00e5a0" font-size="10" font-family="monospace">output</text>
+    <line x1="112" y1="175" x2="208" y2="115" stroke="#00e5a0" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>
+    <line x1="112" y1="205" x2="208" y2="265" stroke="#6c63ff" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>
+    <line x1="272" y1="115" x2="368" y2="175" stroke="#00e5a0" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>
+    <line x1="272" y1="265" x2="368" y2="205" stroke="#6c63ff" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>
+  </svg>
+</div>
+
+<div class="divider"></div>
+
+<!-- FEATURES -->
+<section id="features">
+  <p class="section-label">Why NeuroGrapht</p>
+  <h2>Everything in one graph.</h2>
+  <p class="section-sub">No stitching tools together. Build your entire AI workflow — from data in to insight out — as connected nodes.</p>
+
+  <div class="features">
+    <div class="feat">
+      <div class="feat-icon">⚡</div>
+      <h3>Edge-native Runtime</h3>
+      <p>Runs on Cloudflare Workers globally. Sub-100ms cold starts. No servers to manage, no regions to pick.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">🧠</div>
+      <h3>Multi-provider AI</h3>
+      <p>Route to Groq, DeepSeek, Mistral, Together, or Fireworks from a single AI node. Switch without rewriting.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">🔗</div>
+      <h3>Visual DAG Execution</h3>
+      <p>Build pipelines as directed acyclic graphs. Conditional edges, loops, temporal triggers — all visual.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">📦</div>
+      <h3>Developer Marketplace</h3>
+      <p>Publish reusable node packages. Earn 40% revenue share, paid monthly via Wise automatically.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">🔒</div>
+      <h3>Secure by Design</h3>
+      <p>JWT RS256 auth, AES-256 payload encryption, HMAC webhook verification, per-IP rate limiting via Durable Objects.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">🤝</div>
+      <h3>Teams & Collaboration</h3>
+      <p>Shared scopes, role-based access, cross-scope linking. Build together, ship together.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- NODE TYPES -->
+<section id="nodes">
+  <p class="section-label">Compute Types</p>
+  <h2>One engine, every pattern.</h2>
+  <p class="section-sub">30+ node types covering AI, data, bots, math, ML training, and more.</p>
+
+  <div style="display:flex;flex-direction:column;gap:1.5rem;">
+    <div>
+      <p style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);margin-bottom:0.75rem;letter-spacing:0.1em;">CORE</p>
+      <div class="node-grid">
+        <span class="node-tag core">ai</span>
+        <span class="node-tag core">fetch</span>
+        <span class="node-tag core">expr</span>
+        <span class="node-tag core">memory</span>
+        <span class="node-tag core">vector</span>
+        <span class="node-tag core">tensor</span>
+        <span class="node-tag core">const</span>
+        <span class="node-tag core">file</span>
+        <span class="node-tag core">export</span>
+        <span class="node-tag core">note</span>
+        <span class="node-tag core">code</span>
+        <span class="node-tag core">shell</span>
+        <span class="node-tag core">ai_assistant</span>
+      </div>
+    </div>
+    <div>
+      <p style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);margin-bottom:0.75rem;letter-spacing:0.1em;">AUTOMATION & BOTS</p>
+      <div class="node-grid">
+        <span class="node-tag">bot_telegram</span>
+        <span class="node-tag">bot_discord</span>
+        <span class="node-tag">bot_wa</span>
+        <span class="node-tag">kernel</span>
+        <span class="node-tag">canvas2d</span>
+        <span class="node-tag">canvas3d</span>
+        <span class="node-tag">popup</span>
+      </div>
+    </div>
+    <div>
+      <p style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);margin-bottom:0.75rem;letter-spacing:0.1em;">GRADIENT / ML — PREMIUM</p>
+      <div class="node-grid">
+        <span class="node-tag premium">gradient</span>
+        <span class="node-tag premium">gradient_shared</span>
+        <span class="node-tag premium">gradient_tunnel</span>
+        <span class="node-tag premium">gradient_reverse</span>
+        <span class="node-tag premium">gradient_memory</span>
+        <span class="node-tag premium">mirror_grapht</span>
+        <span class="node-tag premium">ghost_grapht</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- PRICING -->
+<section id="pricing">
+  <p class="section-label">Pricing</p>
+  <h2>Start free. Scale as you go.</h2>
+  <p class="section-sub">Credit-based usage. No seat fees. Pay only for what you run.</p>
+
+  <div class="pricing">
+    <div class="plan">
+      <h3>Free</h3>
+      <div class="plan-price">10 <small>credits / mo</small></div>
+      <ul>
+        <li>Auto-refills every month</li>
+        <li>All core node types</li>
+        <li>Up to 3 scopes</li>
+        <li>Community support</li>
+      </ul>
+    </div>
+    <div class="plan featured">
+      <div class="plan-badge">Most Popular</div>
+      <h3>Pro</h3>
+      <div class="plan-price">Pay-as-you-go</div>
+      <ul>
+        <li>Purchase credits anytime</li>
+        <li>Premium ML / gradient nodes</li>
+        <li>Unlimited scopes</li>
+        <li>Team collaboration</li>
+        <li>Priority support</li>
+      </ul>
+    </div>
+    <div class="plan">
+      <h3>Developer</h3>
+      <div class="plan-price">40% <small>revenue share</small></div>
+      <ul>
+        <li>Publish packages to marketplace</li>
+        <li>Monthly auto-payout via Wise</li>
+        <li>Analytics dashboard</li>
+        <li>Early access to new node types</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- STACK -->
+<section>
+  <p class="section-label">Tech Stack</p>
+  <h2>Built on the modern edge.</h2>
+  <div class="stack-row" style="margin-top:2rem;">
+    <span class="stack-item">Cloudflare Workers</span>
+    <span class="stack-item">D1 (SQLite)</span>
+    <span class="stack-item">KV Storage</span>
+    <span class="stack-item">R2 Object Store</span>
+    <span class="stack-item">Durable Objects</span>
+    <span class="stack-item">TypeScript</span>
+    <span class="stack-item">JWT RS256</span>
+    <span class="stack-item">AES-256</span>
+    <span class="stack-item">Lemon Squeezy</span>
+    <span class="stack-item">Wise Payouts</span>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2025 NeuroGrapht. All rights reserved.</p>
+  <div style="display:flex;gap:1.5rem;">
+    <a href="mailto:hello@neurographt.io">Contact</a>
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="https://github.com/YOUR_USERNAME/neurographt" target="_blank">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>
